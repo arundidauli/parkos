@@ -8,6 +8,7 @@ build/
 *.egg
 venv/
 .venv/
+.coverage
 
 # Django
 *.sqlite3
