@@ -62,6 +62,30 @@ class TestTokenRefresh:
 
 
 @pytest.mark.django_db
+class TestLogout:
+    def test_logout_success(self, api_client, create_user):
+        create_user(email="logout@example.com")
+        login_response = api_client.post(reverse("auth:login"), {
+            "email": "logout@example.com",
+            "password": "testpass123",
+        })
+        refresh_token = login_response.data["refresh"]
+        api_client.force_authenticate(user=User.objects.get(email="logout@example.com"))
+        response = api_client.post(reverse("auth:logout"), {"refresh": refresh_token})
+        assert response.status_code == status.HTTP_204_NO_CONTENT
+
+    def test_logout_invalid_token(self, api_client, create_user):
+        user = create_user(email="logout2@example.com")
+        api_client.force_authenticate(user=user)
+        response = api_client.post(reverse("auth:logout"), {"refresh": "bad-token"})
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+    def test_logout_unauthenticated(self, api_client):
+        response = api_client.post(reverse("auth:logout"), {"refresh": "token"})
+        assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+
+@pytest.mark.django_db
 class TestMeEndpoint:
     def test_get_me_authenticated(self, api_client, create_user):
         user = create_user(email="me@example.com")
